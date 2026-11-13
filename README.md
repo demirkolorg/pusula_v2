@@ -19,6 +19,36 @@ updated: 2026-05-12
 
 # Pusula
 
+## Ziyaretçiler için proje özeti / Project at a glance
+
+**Pusula v2**, görev ve iş akışı yönetimine odaklanan çok uygulamalı bir yazılım projesidir. Web, mobil, API ve arka plan görevleri ayrı çalışma alanlarında tutulur; ortak paketler veri modellerini ve iş kurallarını paylaşır.
+
+**Pusula v2** is a task and workflow management project organized as a TypeScript monorepo. It separates the web interface, Expo mobile application, API service and background worker while sharing data and domain packages.
+
+| Katman / Layer | Kaynak / Source | Temel yaklaşım |
+| --- | --- | --- |
+| Web | `apps/web` | Next.js App Router |
+| Mobil / Mobile | `apps/mobile` | Expo / React Native |
+| API | `apps/api` | Hono, tRPC, Better Auth |
+| Worker | `apps/worker` | Background jobs, queues |
+| Ortak paketler | `packages/` | Domain, DB, API ve UI modülleri |
+
+### Mühendislik odağı / Engineering highlights
+
+- Ayrı istemci ve sunucu katmanları / Separated client and server boundaries
+- Paylaşılan tipler ve iş kuralları / Shared types and domain logic
+- Drizzle tabanlı veri erişimi, PostgreSQL altyapısı / Drizzle and PostgreSQL
+- Vitest ve Playwright betikleri / Vitest and Playwright scripts
+- Docker Compose tabanlı geliştirme bağımlılıkları / Docker Compose for local services
+
+**Durum / Status:** Aktif geliştirme deposu. Bu açıklamalar kaynak yapılandırmasına dayanır; canlı ortam, tüm özelliklerin tamamlandığı veya testlerin başarıyla çalıştığı iddiası değildir. / Development repository; build and deployment status have not been independently verified.
+
+### Projeyi keşfet / Explore
+
+- [Mimari belgeler / Architecture](docs/architecture/README.md)
+- [Domain ve kurallar / Domain](docs/domain/README.md)
+- [Süreç belgeleri / Processes](docs/process/README.md)
+
 Trello benzeri görev yönetim ürünü — monorepo (pnpm + Turborepo).
 
 > Bu, `D:\projects\pusula` projesinin 2. versiyonudur. Sıfırdan yazılmasının iki
@@ -47,7 +77,7 @@ apps/
   web/        Next.js App Router web uygulaması
   api/        Hono HTTP server + tRPC endpoint + Better Auth
   worker/     BullMQ queue / outbox / scheduled job tüketicileri
-  mobile/     (ileri faz — şimdilik yok)
+  mobile/     Expo / React Native uygulaması (uygulama kapsamı gelişiyor)
 
 packages/
   api/        tRPC router, procedure, context
