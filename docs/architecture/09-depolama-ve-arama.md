@@ -131,7 +131,7 @@ DB satırı (kart ekindeki `attachments` gibi) **yoktur** — avatar metadata `u
 
 ### MinIO bucket policy
 
-`avatars/*` prefix'i public-read yapılır — local `docker-compose.yml` `minio-setup` servisinde `mc anonymous set download local/pusula/avatars`; üretimde `compose.prod.yml` MinIO init adımında aynı policy uygulanır. Bucket'ın geri kalanı (kart ekleri) **private** kalır.
+`avatars/*` nesneleri anonim **yalnız okunabilir** (`s3:GetObject`); prefix **listelenemez**. Policy `infra/minio/policies/pusula-avatar-public.json` dosyasından, `minio-setup` içinde `mc anonymous set-json /policies/pusula-avatar-public.json local/pusula` ile uygulanır (hem `docker-compose.yml` hem `compose.prod.yml`; her deploy'da yeniden uygulanabilir). `set-json` bucket'ın tüm anonim policy'sini değiştirdiği için eski `mc anonymous set download` listeleme izni de kalkar. Bucket'ın geri kalanı (kart ekleri) **private** kalır.
 
 **Sertleştirme:** presigned PUT `Content-Type`'ı imzalar ve MIME allowlist SVG'yi dışlar; yine de `avatars/*` servis eden katmanın yanıtlarında `X-Content-Type-Options: nosniff` bulunması, kötü amaçlı bir objenin tarayıcıda HTML/JS olarak yorumlanmasını tamamen kapatır. MinIO objeyi kayıtlı `Content-Type` ile servis eder; nosniff bir reverse-proxy (Traefik) header'ı olarak eklenebilir — üretim sertleştirme follow-up'ı.
 

@@ -310,7 +310,7 @@ services:
         until mc alias set local http://pusula-minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do sleep 1; done;
         mc mb --ignore-existing local/pusula;
         mc mb --ignore-existing local/pusula-reports;
-        mc anonymous set download local/pusula/avatars;
+        mc anonymous set-json /policies/pusula-avatar-public.json local/pusula;
         mc admin policy create local pusula-app /policies/pusula-app.json || mc admin policy update local pusula-app /policies/pusula-app.json;
         exit 0;
     restart: 'no'
@@ -441,7 +441,7 @@ DNS oturunca redeploy. **CORS:** Hono `apps/api` `APP_URL`'i allowed origin olar
    - **Yapılanlar (otomatik):**
      - `mc mb --ignore-existing local/pusula` — attachments + avatars bucket'ı
      - `mc mb --ignore-existing local/pusula-reports` — Faz 13I rapor render asset'leri (`S3_REPORTS_BUCKET`)
-     - `mc anonymous set download local/pusula/avatars` — DEM-160 public-read avatar prefix'i
+     - `mc anonymous set-json /policies/pusula-avatar-public.json local/pusula` — DEM-160 avatar nesneleri anonim yalnız okuma (`avatars/*` GetObject; listeleme yok). Kaynak: `infra/minio/policies/pusula-avatar-public.json`.
      - `mc admin policy create local pusula-app /policies/pusula-app.json` — service account policy (iki bucket'a RW + List); modern mc'de aynı isim overwrite eder. Policy kaynak dosyası: `infra/minio/policies/pusula-app.json` (volume mount `:ro`).
    - **Manuel kalan tek adım — service account oluşturma** (`S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` ilk üretimi):
      ```sh

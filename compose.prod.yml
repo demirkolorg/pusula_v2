@@ -291,7 +291,8 @@ services:
 
   # --- MinIO bootstrap (one-off, idempotent) -----------------------------
   # Her deploy'da çalışır, `pusula` + `pusula-reports` bucket'larını oluşturur,
-  # `avatars/` prefix'ini anonim okumaya açar, `pusula-app` service account
+  # `avatars/*` nesnelerini anonim YALNIZ okunabilir yapar (s3:GetObject);
+  # listeleme (ListBucket) verilmez. `pusula-app` service account
   # policy'sini `infra/minio/policies/pusula-app.json`'dan günceller.
   # `mc admin policy create` modern mc'de aynı isimde policy varsa
   # overwrite eder; eski mc fallback'i `update` ile dener. Service account'un
@@ -321,7 +322,7 @@ services:
         until mc alias set local http://pusula-minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do sleep 1; done;
         mc mb --ignore-existing local/pusula;
         mc mb --ignore-existing local/pusula-reports;
-        mc anonymous set download local/pusula/avatars;
+        mc anonymous set-json /policies/pusula-avatar-public.json local/pusula;
         mc admin policy create local pusula-app /policies/pusula-app.json || mc admin policy update local pusula-app /policies/pusula-app.json;
         exit 0;
     restart: 'no'

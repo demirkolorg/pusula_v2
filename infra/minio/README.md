@@ -3,6 +3,19 @@
 `minio-setup` bootstrap servisleri (hem `docker-compose.yml` hem
 `compose.prod.yml`) bu dizinden okur.
 
+## `policies/pusula-avatar-public.json`
+
+`pusula` bucket'ında `avatars/*` nesnelerini anonim **yalnız okunabilir**
+yapar (`s3:GetObject`). Listeleme (`ListBucket`) verilmez: oturumsuz
+`?list-type=2&prefix=avatars` 403 döner; bilinen bir avatar URL'si 200 döner.
+
+- `minio-setup` bunu `mc anonymous set-json /policies/pusula-avatar-public.json local/pusula`
+  ile uygular (her deploy'da yeniden çalışabilir). `set-json` bucket'ın tüm
+  anonim policy'sini değiştirir; eski `mc anonymous set download` listeleme
+  iznini de kaldırır.
+- Doğrulama: oturumsuz `prefix=avatars` → 403; bilinen bir `avatars/...`
+  nesne URL'si → 200; `cards/...` → 403.
+
 ## `policies/pusula-app.json`
 
 Application-level MinIO service account (`pusula-app`) policy'si. **Hem**

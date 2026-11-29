@@ -51,7 +51,7 @@ services:
       - pusula_v2_minio:/data
 
   # Bootstrap'lar (her startup'ta idempotent):
-  #   - `pusula` bucket'ı (attachments + avatars) + public-read `avatars/`
+  #   - `pusula` bucket'ı (attachments + avatars) + anonim YALNIZ okuma `avatars/*` (listeleme yok)
   #   - `pusula-reports` bucket'ı (Faz 13I rapor render asset'leri — DEM-276
   #     follow-up; ilk deploy'da elle yapılmıştı, otomasyona alındı)
   #   - `pusula-app` policy (her iki bucket'a RW + List) — `infra/minio/policies/
@@ -76,7 +76,7 @@ services:
         until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done;
         mc mb --ignore-existing local/pusula;
         mc mb --ignore-existing local/pusula-reports;
-        mc anonymous set download local/pusula/avatars;
+        mc anonymous set-json /policies/pusula-avatar-public.json local/pusula;
         mc admin policy create local pusula-app /policies/pusula-app.json || mc admin policy update local pusula-app /policies/pusula-app.json;
         exit 0;
 
