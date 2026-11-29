@@ -59,7 +59,12 @@ services:
   #     ile çalışıyor; policy create yine de yapılır ki dev'de service account
   #     oluşturmak istenirse template hazır olur ve dev↔prod simetri korunur.
   minio-setup:
-    image: quay.io/minio/mc:latest
+    # Upstream imajlar kaldırıldı, depo arşivlendi; sabit commit'ten derlenir.
+    # Bu kaynağa yeni upstream güvenlik güncellemesi gelmez.
+    build:
+      context: ./infra/minio/mc
+    image: pusula-mc:RELEASE.2025-08-13T08-35-41Z
+    pull_policy: build
     depends_on:
       - minio
     volumes:

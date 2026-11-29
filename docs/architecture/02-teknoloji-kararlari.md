@@ -12,7 +12,7 @@ type: 'architecture'
 axis: 'architecture'
 status: 'active'
 parent: '[[docs/architecture/README|Tasarım / Teknik Mimari]]'
-updated: 2026-07-13
+updated: 2026-11-29
 ---
 
 # 02 — Teknoloji Kararları
@@ -54,6 +54,8 @@ updated: 2026-07-13
 ## Karar kaydı (ADR-lite)
 
 Yeni teknoloji kararı / değişiklik geldiğinde buraya **tarih — karar — gerekçe** satırı ekle.
+
+- **2026-11-29** — **MinIO bootstrap istemcisi kaynak koddan derlenir:** `infra/minio/mc/Dockerfile`, `github.com/minio/mc@v0.0.0-20250813083541-7394ce0dd2a8` (tam commit `7394ce0dd2a80935aded936b09fa12cbb3cb8096`) kaynağını Go module proxy üzerinden checksum doğrulamasıyla derler; production ve yerel Compose `pusula-mc:RELEASE.2025-08-13T08-35-41Z` için `pull_policy: build` kullanır. Gerekçe: upstream imajlar kaldırıldı, `mc` deposu arşivlendi ve `dl.min.io` HTTP 410 dönüyor; önceki sürüm korunarak registry bağımlılığı giderilir. Go/Alpine tabanları digest ile sabittir; AGPL-3.0 lisansı ve varsa NOTICE/CREDITS son imajda taşınır. Arşivlenmiş kaynaktan yeni upstream güvenlik güncellemesi gelmez. MinIO sunucu imajının değiştirilmesi açık takip konusudur; önbellek/yedek ve geri yükleme ayrıntıları → [deployment runbook](12-deployment-runbook.md). Bu değişiklik henüz canlıya dağıtılmış değildir.
 
 - **2026-05-12** — Belgeler tasarım / iş kuralı / süreç eksenlerine ayrıldı (`docs/architecture/`, `docs/domain/`, `docs/process/`). Gerekçe: tek dosyada karışık kuralların yönetilebilirliği düşük; eksen ayrımı "neyi nerede ararım?" sorusunu netleştirir.
 - **2026-05-12** — Paket yöneticisi olarak **pnpm** netleştirildi (CLAUDE.md'deki "bun" ifadesi gerçek scaffold ile çelişiyordu: `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `package.json` `packageManager: pnpm@11.1.0`, README corepack pnpm). Gerekçe: kod gerçeği pnpm; tek kaynak.

@@ -16,7 +16,7 @@ parent: '[[docs/architecture/README|Tasarım / Teknik Mimari]]'
 related:
   - '[[docs/architecture/10-platform|10 — Platform]]'
   - '[[docs/architecture/02-teknoloji-kararlari|02 — Teknoloji Kararları]]'
-updated: 2026-08-28
+updated: 2026-11-29
 ---
 
 # 12 — Üretim Deploy Runbook'u (Dokploy "Docker Compose" servis tipi)
@@ -59,7 +59,31 @@ ayarlarını ayrıca kod/Terraform ile yönetmeye gerek yok.
 > - **`migrate` ve `worker`** `build:` yerine `image: pusula-api:latest` kullanır (yalnız `api` build eder; üç servis tek image paylaşır → tek build).
 > - Servislere **`restart: unless-stopped`** (migrate hariç — `restart: "no"`).
 > - **`minio` healthcheck'i yok** — `minio/minio` image'ında `mc`/`curl` gömülü değil; template'in `mc ready local` check'i çalışmaz. Hiçbir servis minio'ya `service_healthy` ile bağlanmadığı için sorun değil.
+> - **MinIO istemcisi (2026-11-29):** `minio-setup`, kendi küçük `infra/minio/mc` context'inden derlenir; uygulama Dockerfile'larının context'i repo kökü olarak kalır. Bu değişiklik henüz canlıya dağıtılmadı.
 > - **Doğrulama:** `docker compose -f compose.prod.yml config` parse temiz; `docker compose build api` tam geçti. `web` image build'i `next build` type-check aşamasında, doğrulama anındaki ilgisiz bir working-tree WIP'i nedeniyle bir kez takıldı; Dockerfile/pipeline doğru — temiz working tree'de `docker compose build web` tek koşuyla geçer.
+
+**MinIO imajlarının durumu (2026-11-29):** Upstream istemci imajları kaldırıldı,
+`minio/mc` deposu arşivlendi ve `dl.min.io` HTTP 410 dönüyor. Bu nedenle
+`infra/minio/mc/Dockerfile`, önceki `RELEASE.2025-08-13T08-35-41Z` sürümünün
+`7394ce0dd2a80935aded936b09fa12cbb3cb8096` commit'ini
+`github.com/minio/mc@v0.0.0-20250813083541-7394ce0dd2a8` olarak
+`https://proxy.golang.org` üzerinden `sum.golang.org` checksum doğrulamasıyla derler.
+Go ve Alpine tabanları digest ile sabitlenir; sürüm/commit bilgisi binary'ye işlenir,
+AGPL-3.0 LICENSE ve varsa NOTICE/CREDITS son imajın `/licenses/` dizinine kopyalanır.
+Arşivlenmiş kaynaktan yeni upstream güvenlik güncellemesi gelmez.
+Her iki Compose dosyasında `pull_policy: build` kullanılır; Dokploy'un
+`docker compose -p <app> -f compose.prod.yml up -d --build --remove-orphans`
+akışı istemciyi derler. Gece çalışan `docker image prune --all` sonrasında da
+yeniden derlenebilir; taban imajlarına, Go proxy'ye ve checksum servisine ağ erişimi gerekir.
+
+**Sunucu imajı için açık takip:** `quay.io/minio/minio:latest` de üretim host'undan
+artık çekilemiyor; çalışan sunucu yerel imaj önbelleğine dayanıyor. Sunucuda
+`/home/deploy/backups/minio-imajlari-20261129/` altında imaj yedeği var.
+Gerektiğinde arşivi `docker load -i /home/deploy/backups/minio-imajlari-20261129/minio-server-RELEASE.2025-09-07T16-13-09Z-linux-amd64.tar`
+ile geri yükle (önce aynı klasörde `sha256sum -c SHA256SUMS`). Bu imaj yedeği veri volume'u
+yedeğinin yerine geçmez. Sunucu imajı bu değişiklikte korunur; yerine sürdürülebilir
+bir imaj seçilmesi açık takip konusudur. Önbellekteki MinIO imajını yedeksiz silme;
+gece temizliği kullanılmayan imajları kaldırabileceğinden yedeği koru.
 
 ### 12.2.1 `apps/api/Dockerfile` — api **ve** worker bu image'ı paylaşır
 
@@ -266,10 +290,12 @@ services:
     # tamamlar; konsol gerekiyorsa ayrı subdomain + Traefik label ekle.
 
   minio-setup:
-    # Quay is MinIO's active container registry. Pin the bootstrap client to
-    # the release used by this runbook; this image has multi-architecture
-    # manifests, so it also works on ARM hosts.
-    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    # Upstream imajlar kaldırıldı, depo arşivlendi; sabit commit'ten derlenir.
+    # Bu kaynağa yeni upstream güvenlik güncellemesi gelmez.
+    build:
+      context: ./infra/minio/mc
+    image: pusula-mc:RELEASE.2025-08-13T08-35-41Z
+    pull_policy: build
     depends_on:
       - minio
     volumes:
@@ -408,7 +434,7 @@ DNS oturunca redeploy. **CORS:** Hono `apps/api` `APP_URL`'i allowed origin olar
 
 ## 12.7 Aşama 4 — İlk deploy + migration + MinIO bucket
 
-1. Dokploy compose servisinde **Deploy**'a bas. Build logunu izle (web + api/worker image'ları build edilir).
+1. Dokploy compose servisinde **Deploy**'a bas. Build logunu izle (web + api/worker + `minio-setup` istemci imajları derlenir; MinIO sunucu imajı için §12.2 önbellek/yedek notunu uygula).
 2. Sıra: `postgres` healthy → `migrate` koşar ve `service_completed_successfully` olur → `minio` başlar ve idempotent `minio-setup` tamamlanır → `api`/`worker` başlar → `web` başlar.
    `migrate` fail ederse logdan bak (`DATABASE_URL` yanlış / şema sorunu); düzelt, redeploy.
 3. **MinIO bucket + policy bootstrap'ı `minio-setup` servisi otomatik yapar** (compose'da; her deploy'da idempotent koşar — DEM-276 follow-up 2026-06-01):
@@ -507,7 +533,7 @@ Hepsi yeşilse → Aşama 6.
 | Build çok yavaş                                             | `output: 'standalone'` açık mı (web)? `turbo prune --docker` kullanılıyor mu (gereksiz workspace'ler image'a girmesin)? Dokploy build cache açık mı?             |
 | Build logunu nereden görürüm                                | Dokploy panel → compose servisi → Deployments → ilgili deploy → Logs. Runtime log: aynı yerde container logları.                                                 |
 | Container ayakta ama 502                                    | Traefik label'daki `loadbalancer.server.port` container'ın gerçekte dinlediği port mu (web 3000, api 3001)?                                                      |
-| Disk doldu                                                  | `docker image prune -a` (kullanılmayan eski build'ler), eski yedek dump'larını rotate et.                                                                        |
+| Disk doldu                                                  | Eski build ve dump'ları seçerek temizle; MinIO sunucu imajı artık çekilemediğinden genel imaj temizliğinden önce §12.2'deki imaj yedeğini ve geri yükleme yolunu doğrula. |
 
 ---
 

@@ -301,10 +301,12 @@ services:
   # DEM-276 follow-up: ilk deploy'da `pusula-reports` bucket'ı + policy
   # adımı manuel kaldı, atlandı, 4 gün incident'e sebep oldu — artık otomatik.
   minio-setup:
-    # MinIO'nun aktif container registry'si Quay'dir. Tag sürümü sabittir;
-    # image multi-architecture manifest içerdiğinden amd64 ve arm64 hostlarda
-    # doğru istemci otomatik seçilir.
-    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    # Upstream imajlar kaldırıldı, depo arşivlendi; sabit commit'ten derlenir.
+    # Bu kaynağa yeni upstream güvenlik güncellemesi gelmez.
+    build:
+      context: ./infra/minio/mc
+    image: pusula-mc:RELEASE.2025-08-13T08-35-41Z
+    pull_policy: build
     depends_on:
       - minio
     volumes:
